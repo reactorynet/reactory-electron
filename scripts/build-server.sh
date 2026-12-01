@@ -261,17 +261,32 @@ REACTORY_SERVER_FOR_BUILD="$REACTORY_SERVER" node -e "
   const dependencies = Object.assign({}, pkg.dependencies || {});
 
   // Fold in module-scoped dependencies (server root uses workspaces).
+  // The server's tracked yarn.lock is generated without the module workspaces,
+  // so it has no entries for these and their ranges would float. Pin each one
+  // to the version installed in the server checkout (the version the server
+  // runs) when there is one. Example: @temporalio ^1.11.7 floated to 1.27,
+  // which makes protobufjs 8 a peer dependency; the hoisted protobufjs 7 was
+  // used instead and the packaged server failed at boot.
   const modulesDir = path.join(serverRoot, 'src', 'modules');
+  let pinnedFromCheckout = 0;
   if (fs.existsSync(modulesDir)) {
     for (const entry of fs.readdirSync(modulesDir)) {
       const modPkgPath = path.join(modulesDir, entry, 'package.json');
       if (!fs.existsSync(modPkgPath)) continue;
       const modPkg = JSON.parse(fs.readFileSync(modPkgPath, 'utf-8'));
       for (const name of Object.keys(modPkg.dependencies || {})) {
-        if (!dependencies[name]) dependencies[name] = modPkg.dependencies[name];
+        if (dependencies[name]) continue;
+        const installedPkg = path.join(serverRoot, 'node_modules', name, 'package.json');
+        if (fs.existsSync(installedPkg)) {
+          dependencies[name] = JSON.parse(fs.readFileSync(installedPkg, 'utf-8')).version;
+          pinnedFromCheckout += 1;
+        } else {
+          dependencies[name] = modPkg.dependencies[name];
+        }
       }
     }
   }
+  console.log('   ' + pinnedFromCheckout + ' module dependencies pinned to the versions installed in the server checkout');
 
   // The server pins zod to an exact 3.24.x, but @modelcontextprotocol/sdk
   // (required by reactory-reactor) declares 'zod: ^3.25 || ^4.0' as a
@@ -298,7 +313,21 @@ REACTORY_SERVER_FOR_BUILD="$REACTORY_SERVER" node -e "
     packageManager: pkg.packageManager
   };
   fs.writeFileSync('./package.json', JSON.stringify(trimmed, null, 2));
-  fs.writeFileSync('./yarn.lock', '');
+  // Seed the install with the server's own lockfile so the embedded server
+  // gets the dependency versions the server was tested with. An empty lockfile
+  // re-resolves every range: it floated @temporalio to 1.27, which needs
+  // protobufjs 8, and the packaged server failed at boot with
+  // Cannot find module protobufjs/ext/protojson. Yarn keeps every locked
+  // entry whose descriptor this manifest still requests and resolves only the
+  // rest (the widened zod and sharp ranges above, and nothing else).
+  const serverLock = path.join(serverRoot, 'yarn.lock');
+  if (fs.existsSync(serverLock)) {
+    fs.copyFileSync(serverLock, './yarn.lock');
+    console.log('   yarn.lock seeded from the server checkout');
+  } else {
+    fs.writeFileSync('./yarn.lock', '');
+    console.log('   ⚠️  no server yarn.lock found: dependency versions will float');
+  }
   console.log('   ' + Object.keys(dependencies).length + ' dependencies (incl. module deps)');
 "
 

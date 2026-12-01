@@ -133,6 +133,17 @@ platform on Bun.
   quit) and watches stdout for the readiness marker.
 - `REACTORY_RUNTIME` stays `electron` (the server keys its Electron
   integration off it); the JS runtime is selected with `--bun`/`USE_BUN=true`.
+- Bun ships with the app. `yarn fetch:bun` (run by every `dist*` script)
+  places the pinned release (`BUN_VERSION`, default 1.4.2, checksum-verified)
+  in `resources/bun/<platform>/<arch>/`, and electron-builder copies it to
+  `resources/bun`. The main process puts it first on the launcher's PATH and
+  sets `BUN_AUTO_INSTALL=false`, so the app never installs Bun or edits the
+  user's shell files; a missing Bun is a startup error. For a local build,
+  `BUN_BINARY=$(command -v bun) yarn fetch:bun` copies an installed Bun of
+  the same version instead of downloading.
+- The embedded server's dependencies are installed from the server
+  checkout's `yarn.lock`, so the app runs the versions the server was tested
+  with.
 
 Set `REACTORY_SERVER_RUNTIME=node` to force the Node fork / Electron-ABI path
 instead of Bun.

@@ -14,12 +14,13 @@
     "build:client": "bash scripts/build-client.sh",
     "build:data": "bash scripts/bundle-data.sh",
     "start": "electron dist/main/index.js",
-    "pack": "electron-builder --dir",
+    "pack:dir": "electron-builder --dir",
     "fetch:mongodb": "bash scripts/fetch-mongodb-binary.sh",
-    "dist": "yarn fetch:mongodb && electron-builder",
-    "dist:mac": "yarn fetch:mongodb && electron-builder --mac",
-    "dist:win": "yarn fetch:mongodb && electron-builder --win",
-    "dist:linux": "yarn fetch:mongodb && electron-builder --linux",
+    "fetch:bun": "bash scripts/fetch-bun-binary.sh",
+    "dist": "yarn fetch:mongodb && yarn fetch:bun && electron-builder",
+    "dist:mac": "yarn fetch:mongodb && yarn fetch:bun && electron-builder --mac",
+    "dist:win": "yarn fetch:mongodb && yarn fetch:bun && electron-builder --win",
+    "dist:linux": "yarn fetch:mongodb && yarn fetch:bun && electron-builder --linux",
     "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {

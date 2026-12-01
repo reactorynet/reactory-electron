@@ -58,6 +58,19 @@ function getDevResourceMap(): Record<string, string | undefined> {
   };
 }
 
+/**
+ * Directory of the Bun runtime shipped with the app. Packaged builds carry it
+ * at resources/bun (electron-builder extraResources); unpackaged runs use the
+ * copy `yarn fetch:bun` placed in resources/bun/<platform>/<arch>.
+ */
+function getBundledBunDir(): string {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, 'bun');
+  }
+  const platformDir = process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'win' : 'linux';
+  return path.resolve(__dirname, '..', '..', 'resources', 'bun', platformDir, process.arch);
+}
+
 function getResourcePath(...segments: string[]): string {
   if (app.isPackaged) {
     return path.join(process.resourcesPath, ...segments);
@@ -194,6 +207,7 @@ async function boot(): Promise<void> {
       runtime: (process.env.REACTORY_SERVER_RUNTIME as 'bun' | 'node' | undefined) || 'bun',
       serverConfigId,
       envId: app.isPackaged ? 'production' : 'local',
+      bunDir: getBundledBunDir(),
     });
     await serverManager.start();
     log.info(`Reactory API server running on port ${apiPort}`);

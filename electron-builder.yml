@@ -38,7 +38,7 @@ extraResources:
   - from: resources/theme.json
     to: theme.json
 
-  # Platform-specific mongod binary (added per-platform below)
+  # Platform-specific mongod and bun binaries (added per-platform below)
 
 # ── macOS ──
 mac:
@@ -62,6 +62,10 @@ mac:
       to: mongodb
       filter:
         - mongod
+    - from: resources/bun/mac/${arch}
+      to: bun
+      filter:
+        - bun
   darkModeSupport: true
 
 dmg:
@@ -86,6 +90,10 @@ win:
       to: mongodb
       filter:
         - mongod.exe
+    - from: resources/bun/win/x64
+      to: bun
+      filter:
+        - bun.exe
 
 nsis:
   oneClick: false
@@ -107,6 +115,10 @@ linux:
       to: mongodb
       filter:
         - mongod
+    - from: resources/bun/linux/x64
+      to: bun
+      filter:
+        - bun
 
 appImage:
   artifactName: "${productName}-${version}-${arch}.AppImage"

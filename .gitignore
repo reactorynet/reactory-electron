@@ -37,3 +37,4 @@ logs/
 
 # Resources (platform binaries are large; download during CI)
 resources/mongodb/
+resources/bun/
