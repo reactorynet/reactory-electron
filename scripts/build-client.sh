@@ -61,6 +61,13 @@ fi
 # Capitalize config ID (portable — works with Bash 3.x on macOS)
 APP_TITLE="$(echo "$REACTORY_CONFIG_ID" | awk '{print toupper(substr($0,1,1)) substr($0,2)}') Desktop"
 
+# The client's public key and the anonymous user's credentials are baked into
+# the client bundle (both are browser-facing by design). They must match what
+# the packaged server seeds: src/main/env.ts leaves REACTORY_CLIENT_PUBLIC_KEY
+# and REACTORY_APPLICATION_ANONUSER_* unset, so the server uses its defaults
+# from data/clientConfigs/reactory/index.ts and authentication/users.ts.
+# Without them the client sent the public key "undefined" (every API call:
+# 401 "Credentials Invalid") and its own anonymous defaults (login: 401).
 echo ""
 echo "📝 Creating Electron environment file…"
 mkdir -p "$ELECTRON_ENV_DIR"
@@ -71,6 +78,9 @@ REACT_APP_API_ENDPOINT=http://localhost:4000
 REACT_APP_CDN=http://localhost:4000/cdn/
 REACT_APP_CLIENT_KEY=${CLIENT_KEY}
 REACT_APP_CLIENT_PASSWORD=${CLIENT_PASSWORD}
+REACT_APP_CLIENT_PUBLIC_KEY=reactory-local-public-key
+REACT_APP_ANONUSER_EMAIL=anon@reactory.local
+REACT_APP_ANONUSER_PASSWORD=anonymouspassword
 REACT_APP_TITLE=${REACTORY_CONFIG_ID}:${REACTORY_CONFIG_ID}.application.title
 REACT_APP_THEME=${REACTORY_THEME_ID}
 REACT_APP_THEME_PRIMARY=${PRIMARY_COLOR}

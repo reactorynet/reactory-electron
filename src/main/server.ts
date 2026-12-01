@@ -34,6 +34,13 @@ export interface ServerManagerOptions {
   serverConfigId?: string;
   /** Environment id passed to bin/run.sh (e.g. "local" | "production") */
   envId?: string;
+  /**
+   * Directory holding the Bun runtime shipped with the app
+   * (resources/bun in a packaged build). When it contains a `bun` binary it
+   * goes first on the launcher's PATH, so the app never depends on, or
+   * installs, a Bun on the user's machine.
+   */
+  bunDir?: string;
 }
 
 export class ReactoryServerManager {
@@ -138,6 +145,10 @@ export class ReactoryServerManager {
         REACTORY_CONFIG_ID: configId,
         REACTORY_ENV_ID: envId,
         USE_BUN: 'true',
+        // A desktop app must never install software or edit shell rc files:
+        // without this, the server's ensure_bun runs `npm -g` or the bun.sh
+        // script when no Bun is on PATH. Missing Bun is now a startup error.
+        BUN_AUTO_INSTALL: 'false',
         PATH: this.resolveRuntimePath(serverPath),
       };
 
@@ -225,7 +236,21 @@ export class ReactoryServerManager {
    */
   private resolveRuntimePath(serverPath: string): string {
     const current = process.env.PATH || '';
-    const entries = current.split(path.delimiter).filter(Boolean);
+    const inherited = current.split(path.delimiter).filter(Boolean);
+
+    // The bundled Bun always wins: it is the version the app was built and
+    // tested with, and it is the right architecture for this build.
+    const bunExe = process.platform === 'win32' ? 'bun.exe' : 'bun';
+    const bundledBunDir =
+      this.opts.bunDir && fs.existsSync(path.join(this.opts.bunDir, bunExe))
+        ? this.opts.bunDir
+        : null;
+    if (bundledBunDir) {
+      log.info(`Using bundled Bun from ${bundledBunDir}`);
+    }
+    const entries = bundledBunDir
+      ? [bundledBunDir, ...inherited.filter((dir) => dir !== bundledBunDir)]
+      : inherited;
 
     const hasBun = entries.some((dir) => {
       try {
@@ -249,7 +274,8 @@ export class ReactoryServerManager {
           ]),
     ].filter((p): p is string => !!p && !entries.includes(p) && fs.existsSync(p));
 
-    return [...candidates, ...entries].join(path.delimiter);
+    const rest = bundledBunDir ? entries.slice(1) : entries;
+    return [...(bundledBunDir ? [bundledBunDir] : []), ...candidates, ...rest].join(path.delimiter);
   }
 
   /**

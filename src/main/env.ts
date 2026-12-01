@@ -166,7 +166,12 @@ export function resolveEnv(opts: EnvOptions): Record<string, string> {
   return {
     // ── Node ──
     NODE_ENV: 'production',
-    APPLICATION_ROOT: '.',
+    // The compiled server lives under <serverPath>/app (see build-server.sh),
+    // the same layout as the server's own bin/build.sh, which also sets
+    // APPLICATION_ROOT=app. With '.', the server looked for its client
+    // configs and module routes under <serverPath>/data and
+    // <serverPath>/modules, found none, and could not seed the system user.
+    APPLICATION_ROOT: 'app',
     NODE_PATH: serverPath || '.',
 
     // ── Database ──

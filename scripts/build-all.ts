@@ -125,7 +125,7 @@ if (fs.existsSync(buildDir)) {
 
 console.log(`\n  Next steps:`);
 console.log(`    yarn start          — Launch the app`);
-console.log(`    yarn pack           — Create unpacked build`);
+console.log(`    yarn pack:dir       — Create unpacked build (not \`yarn pack\`: that is Yarn's npm-tarball command)`);
 console.log(`    yarn dist           — Create distributable`);
 console.log(`    yarn dist:mac       — Create macOS DMG`);
 console.log(`    yarn dist:win       — Create Windows installer`);
